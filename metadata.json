@@ -1,0 +1,6 @@
+{
+  "name": "Our Forever Story",
+  "description": "A cinematic four-page interactive Friendship Day experience for Dhanushka.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
