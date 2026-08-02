@@ -5,19 +5,39 @@ import { AudioControls } from './components/AudioControls';
 import { Page1SecretDoor } from './components/Page1SecretDoor';
 import { Page2Journey } from './components/Page2Journey';
 import { Page3Questionnaire } from './components/Page3Questionnaire';
-import { Page4PromiseCertificate } from './components/Page4PromiseCertificate';
+import { Page4Promises } from './components/Page4Promises';
+import { Page5Certificate } from './components/Page5Certificate';
 import { ResponseHistoryModal } from './components/ResponseHistoryModal';
 import { MessageSquareHeart, Sun, Moon, Sunset, Sunrise, Clock } from 'lucide-react';
+import { fetchRealtimeResponses } from './services/realtimeSync';
 
 export default function App() {
   const [currentPage, setCurrentPage] = useState<PageNumber>(PageNumber.PAGE_1);
   const [_userAnswers, setUserAnswers] = useState<AnswersState | null>(null);
   const [isHistoryOpen, setIsHistoryOpen] = useState<boolean>(false);
   const [timeMode, setTimeMode] = useState<TimeOfDay>('auto');
+  const [responseCount, setResponseCount] = useState<number>(0);
+
+  // Check for responses on load and every 15 seconds
+  useEffect(() => {
+    const checkResponses = async () => {
+      try {
+        const { responses } = await fetchRealtimeResponses();
+        setResponseCount(responses.length);
+      } catch {}
+    };
+    checkResponses();
+    const interval = setInterval(checkResponses, 15000);
+    return () => clearInterval(interval);
+  }, [isHistoryOpen]);
 
   // Block right-click context menu and inspect element shortcuts
   useEffect(() => {
     const handleContextMenu = (e: MouseEvent) => {
+      const target = e.target as HTMLElement | null;
+      if (target?.tagName === 'IMG' || target?.closest('.allow-context-menu') || target?.closest('.allow-pointer-events')) {
+        return true;
+      }
       e.preventDefault();
       return false;
     };
@@ -77,6 +97,10 @@ export default function App() {
     setCurrentPage(PageNumber.PAGE_4);
   };
 
+  const handlePage4Complete = () => {
+    setCurrentPage(PageNumber.PAGE_5);
+  };
+
   const handleRestart = () => {
     setUserAnswers(null);
     setCurrentPage(PageNumber.PAGE_1);
@@ -127,16 +151,21 @@ export default function App() {
       <div className="fixed top-4 left-4 z-50 flex items-center gap-2">
         <button
           onClick={() => setIsHistoryOpen(true)}
-          className="glass-pill px-3.5 py-2 rounded-full flex items-center gap-2 text-xs font-medium text-pink-200 hover:text-white hover:bg-white/20 transition-all duration-300 shadow-lg cursor-pointer border border-pink-400/30"
+          className="glass-pill px-3.5 py-2 rounded-full flex items-center gap-2 text-xs font-medium text-pink-200 hover:text-white hover:bg-white/20 transition-all duration-300 shadow-lg cursor-pointer border border-pink-400/30 relative"
           title="View Dhanushka's Answer History"
         >
           <MessageSquareHeart className="w-4 h-4 text-pink-400 animate-pulse" />
           <span className="hidden sm:inline">Answers History</span>
+          {responseCount > 0 && (
+            <span className="flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-pink-600 text-white text-[10px] font-bold shadow-[0_0_8px_rgba(236,72,153,0.8)] animate-bounce">
+              {responseCount}
+            </span>
+          )}
         </button>
 
         <button
           onClick={cycleTimeMode}
-          className="glass-pill px-3.5 py-2 rounded-full flex items-center gap-2 text-xs font-medium text-amber-200 hover:text-white hover:bg-white/20 transition-all duration-300 shadow-lg cursor-pointer border border-amber-400/30"
+          className="glass-pill px-3.5 py-2 rounded-full flex items-center gap-2 text-xs font-medium text-blue-200 hover:text-white hover:bg-white/20 transition-all duration-300 shadow-lg cursor-pointer border border-blue-400/30"
           title="Cycle Sky Time (Morning / Afternoon / Evening / Night / Auto)"
         >
           {getTimeIcon()}
@@ -165,23 +194,43 @@ export default function App() {
         )}
 
         {currentPage === PageNumber.PAGE_4 && (
-          <Page4PromiseCertificate onRestart={handleRestart} />
+          <Page4Promises
+            onComplete={handlePage4Complete}
+            onBack={() => setCurrentPage(PageNumber.PAGE_3)}
+          />
+        )}
+
+        {currentPage === PageNumber.PAGE_5 && (
+          <Page5Certificate
+            onRestart={handleRestart}
+            onBack={() => setCurrentPage(PageNumber.PAGE_4)}
+          />
         )}
       </main>
 
       {/* Discrete Navigation Indicator & Footer at bottom */}
-      <footer className="fixed bottom-3 left-0 right-0 z-40 flex flex-col items-center justify-center gap-1.5 pointer-events-none opacity-70">
-        <div className="flex items-center justify-center gap-2">
-          {[PageNumber.PAGE_1, PageNumber.PAGE_2, PageNumber.PAGE_3, PageNumber.PAGE_4].map((p) => (
-            <div
-              key={p}
-              className={`h-1.5 rounded-full transition-all duration-500 ${
-                currentPage === p ? 'w-8 bg-pink-400 shadow-[0_0_8px_#ec4899]' : 'w-2 bg-white/30'
+      <footer className="fixed bottom-3 left-0 right-0 z-40 flex flex-col items-center justify-center gap-1.5 opacity-80">
+        <div className="flex items-center justify-center gap-2 bg-black/40 px-4 py-1.5 rounded-full border border-white/10 backdrop-blur-md">
+          {[
+            { page: PageNumber.PAGE_1, label: 'Door' },
+            { page: PageNumber.PAGE_2, label: 'Story' },
+            { page: PageNumber.PAGE_3, label: 'Questions' },
+            { page: PageNumber.PAGE_4, label: 'Promises' },
+            { page: PageNumber.PAGE_5, label: 'Certificate' },
+          ].map(({ page, label }) => (
+            <button
+              key={page}
+              onClick={() => setCurrentPage(page)}
+              className={`h-2.5 rounded-full transition-all duration-300 cursor-pointer ${
+                currentPage === page
+                  ? 'w-8 bg-pink-400 shadow-[0_0_8px_#ec4899]'
+                  : 'w-2.5 bg-white/30 hover:bg-white/60'
               }`}
+              title={`Slide: ${label}`}
             />
           ))}
         </div>
-        <p className="text-[10px] uppercase tracking-[0.3em] text-white/40 font-mono">
+        <p className="text-[10px] uppercase tracking-[0.3em] text-white/40 font-mono pointer-events-none">
           Crafted for Dhanushka ❤️ With Love
         </p>
       </footer>

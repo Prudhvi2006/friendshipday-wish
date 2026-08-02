@@ -33,15 +33,15 @@ export const Page2Journey: React.FC<Page2Props> = ({ onComplete }) => {
   return (
     <div className="relative w-full min-h-screen flex items-center justify-center overflow-hidden z-10 px-4 py-8 text-center">
       {/* SCENE 1 — BEGINNINGS */}
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         {scene === 'beginnings' && (
           <motion.div
             key="scene-beginnings"
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            transition={{ duration: 0.6 }}
-            className="max-w-xl mx-auto p-8 rounded-3xl bg-black/40 backdrop-blur-xl border border-white/10 shadow-2xl flex flex-col items-center gap-5"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.4 }}
+            className="max-w-xl mx-auto p-8 rounded-3xl bg-black/50 backdrop-blur-2xl border border-white/10 shadow-2xl flex flex-col items-center gap-5"
           >
             <h2 className="font-script text-4xl sm:text-5xl text-white gold-glow">
               Every friendship has a beginning...
@@ -73,33 +73,25 @@ export const Page2Journey: React.FC<Page2Props> = ({ onComplete }) => {
       </AnimatePresence>
 
       {/* SCENE 2 — CHOICE (STAY FOREVER) */}
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         {scene === 'choice' && (
           <motion.div
             key="scene-choice"
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            transition={{ duration: 0.6 }}
-            className="max-w-xl mx-auto p-8 rounded-3xl bg-black/40 backdrop-blur-xl border border-white/10 shadow-2xl flex flex-col items-center gap-5"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.4 }}
+            className="max-w-xl mx-auto p-8 rounded-3xl bg-black/50 backdrop-blur-2xl border border-white/10 shadow-2xl flex flex-col items-center gap-5"
           >
             {/* Feathers Graphic */}
             <div className="relative w-64 h-24 flex items-center justify-center">
-              <motion.div
-                animate={{ y: [0, -6, 0] }}
-                transition={{ repeat: Infinity, duration: 3, ease: 'easeInOut' }}
-                className="text-amber-300 drop-shadow-[0_0_12px_#fde047] mx-2"
-              >
+              <div className="text-amber-300 drop-shadow-[0_0_12px_#fde047] mx-2">
                 <Feather className="w-10 h-10 rotate-45" />
-              </motion.div>
+              </div>
 
-              <motion.div
-                animate={{ y: [0, -6, 0] }}
-                transition={{ repeat: Infinity, duration: 3, ease: 'easeInOut', delay: 0.5 }}
-                className="text-pink-300 drop-shadow-[0_0_12px_#f472b6] mx-2"
-              >
+              <div className="text-pink-300 drop-shadow-[0_0_12px_#f472b6] mx-2">
                 <Feather className="w-10 h-10 -rotate-45" />
-              </motion.div>
+              </div>
             </div>
 
             <p className="font-script text-3xl sm:text-4xl text-white gold-glow">
@@ -124,15 +116,15 @@ export const Page2Journey: React.FC<Page2Props> = ({ onComplete }) => {
       </AnimatePresence>
 
       {/* SCENE 3 — STORMS (RAIN & UMBRELLA) */}
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         {scene === 'storms' && (
           <motion.div
             key="scene-storms"
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            transition={{ duration: 0.6 }}
-            className="max-w-xl mx-auto p-8 rounded-3xl bg-black/40 backdrop-blur-xl border border-white/10 shadow-2xl flex flex-col items-center gap-5"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.4 }}
+            className="max-w-xl mx-auto p-8 rounded-3xl bg-black/50 backdrop-blur-2xl border border-white/10 shadow-2xl flex flex-col items-center gap-5"
           >
             <div className="flex items-center gap-4">
               <CloudRain className="w-10 h-10 text-blue-300 animate-bounce" />
@@ -161,15 +153,15 @@ export const Page2Journey: React.FC<Page2Props> = ({ onComplete }) => {
       </AnimatePresence>
 
       {/* SCENE 4 — GROWTH */}
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         {scene === 'growth' && (
           <motion.div
             key="scene-growth"
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            transition={{ duration: 0.6 }}
-            className="max-w-xl mx-auto p-8 rounded-3xl bg-black/40 backdrop-blur-xl border border-white/10 shadow-2xl flex flex-col items-center gap-5"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.4 }}
+            className="max-w-xl mx-auto p-8 rounded-3xl bg-black/50 backdrop-blur-2xl border border-white/10 shadow-2xl flex flex-col items-center gap-5"
           >
             <div className="p-3 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/30">
               <Sparkles className="w-8 h-8 text-emerald-300" />
@@ -201,15 +193,15 @@ export const Page2Journey: React.FC<Page2Props> = ({ onComplete }) => {
       </AnimatePresence>
 
       {/* SCENE 5 — THE BAND DISSOLVES */}
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         {scene === 'band_dissolve' && (
           <motion.div
             key="scene-band-dissolve"
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            transition={{ duration: 0.6 }}
-            className="max-w-xl mx-auto p-8 rounded-3xl bg-black/40 backdrop-blur-xl border border-white/10 shadow-2xl flex flex-col items-center gap-5"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.4 }}
+            className="max-w-xl mx-auto p-8 rounded-3xl bg-black/50 backdrop-blur-2xl border border-white/10 shadow-2xl flex flex-col items-center gap-5"
           >
             <div className="w-24 h-24 rounded-full border-4 border-pink-400/80 bg-purple-500/20 shadow-[0_0_24px_#f472b6] flex items-center justify-center">
               <Heart className="w-10 h-10 text-pink-300 fill-pink-300" />
@@ -237,15 +229,15 @@ export const Page2Journey: React.FC<Page2Props> = ({ onComplete }) => {
       </AnimatePresence>
 
       {/* SCENE 6 — SIX VALUES */}
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         {scene === 'six_values' && (
           <motion.div
             key="scene-six-values"
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            transition={{ duration: 0.6 }}
-            className="max-w-2xl mx-auto p-6 sm:p-8 rounded-3xl bg-black/40 backdrop-blur-xl border border-white/10 shadow-2xl flex flex-col items-center gap-6"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.4 }}
+            className="max-w-2xl mx-auto p-6 sm:p-8 rounded-3xl bg-black/50 backdrop-blur-2xl border border-white/10 shadow-2xl flex flex-col items-center gap-6"
           >
             <h3 className="font-serif-title text-xl sm:text-2xl text-purple-200/90 tracking-widest uppercase">
               The Six Pillars of Our Bond
@@ -327,14 +319,14 @@ export const Page2Journey: React.FC<Page2Props> = ({ onComplete }) => {
       </AnimatePresence>
 
       {/* SCENE 7 — ENVELOPE WITH WAX SEAL */}
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         {scene === 'envelope' && (
           <motion.div
             key="scene-envelope"
-            initial={{ opacity: 0, scale: 0.85 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 1.1 }}
-            transition={{ duration: 1.2 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.4 }}
             className="max-w-md mx-auto my-auto"
           >
             <p className="font-script text-3xl sm:text-4xl text-amber-100 gold-glow mb-6">
@@ -374,14 +366,14 @@ export const Page2Journey: React.FC<Page2Props> = ({ onComplete }) => {
       </AnimatePresence>
 
       {/* SCENE 8 — UNFOLDING LETTER WITH FULL CONTENT AT ONCE */}
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         {scene === 'letter' && (
           <motion.div
             key="scene-letter"
-            initial={{ opacity: 0, y: 30 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -30 }}
-            transition={{ duration: 0.8 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.4 }}
             className="w-full max-w-2xl mx-auto rounded-3xl p-6 sm:p-10 shadow-2xl border border-amber-200/50 text-left relative overflow-hidden bg-[#fdf8f0] text-[#2d1b1b]"
           >
             {/* Letter Header */}
@@ -504,22 +496,19 @@ export const Page2Journey: React.FC<Page2Props> = ({ onComplete }) => {
       </AnimatePresence>
 
       {/* SCENE 9 — LETTER END */}
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         {scene === 'letter_end' && (
           <motion.div
             key="scene-letter-end"
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
+            transition={{ duration: 0.4 }}
             className="max-w-xl mx-auto text-center py-12"
           >
-            <motion.div
-              animate={{ y: [0, -10, 0] }}
-              transition={{ repeat: Infinity, duration: 2 }}
-              className="inline-block p-5 bg-pink-500/20 rounded-full border border-pink-300/40 mb-6"
-            >
+            <div className="inline-block p-5 bg-pink-500/20 rounded-full border border-pink-300/40 mb-6">
               <Heart className="w-12 h-12 text-pink-400 fill-pink-400 animate-pulse" />
-            </motion.div>
+            </div>
 
             <h2 className="font-script text-5xl sm:text-6xl text-white gold-glow">
               Thank you...
@@ -532,13 +521,14 @@ export const Page2Journey: React.FC<Page2Props> = ({ onComplete }) => {
       </AnimatePresence>
 
       {/* SCENE 10 — PAPER AIRPLANE TRANSITION */}
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         {scene === 'transition' && (
           <motion.div
             key="scene-transition"
-            initial={{ opacity: 0, scale: 0.8, y: 20 }}
-            animate={{ opacity: 1, scale: 1.1, y: -20 }}
-            transition={{ duration: 1.8, ease: 'easeInOut' }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 1.2, ease: 'easeInOut' }}
             className="flex items-center gap-3 text-white gold-glow"
           >
             <Send className="w-16 h-16 text-amber-300" />

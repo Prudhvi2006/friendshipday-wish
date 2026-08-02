@@ -7,9 +7,14 @@ body, html {
   -moz-user-select: none;
   -ms-user-select: none;
 }
-img {
+img:not(.allow-pointer-events) {
   -webkit-user-drag: none;
   pointer-events: none;
+}
+.allow-pointer-events {
+  pointer-events: auto !important;
+  user-select: auto !important;
+  -webkit-user-select: auto !important;
 }
 
 @layer utilities {

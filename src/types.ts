@@ -3,6 +3,7 @@ export enum PageNumber {
   PAGE_2 = 2,
   PAGE_3 = 3,
   PAGE_4 = 4,
+  PAGE_5 = 5,
 }
 
 export interface AnswersState {

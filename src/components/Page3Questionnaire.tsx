@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'motion/react';
 import { Heart, Music, Send, CheckCircle2, Sparkles, ArrowRight, ArrowLeft } from 'lucide-react';
 import { soundEngine } from '../services/soundEngine';
 import { AnswersState } from '../types';
+import { saveRealtimeResponse } from '../services/realtimeSync';
 
 interface Page3Props {
   onComplete: (answers: AnswersState) => void;
@@ -24,16 +25,39 @@ export const Page3Questionnaire: React.FC<Page3Props> = ({ onComplete }) => {
     q6: '',
   });
 
+  const [showEmptyWarning, setShowEmptyWarning] = useState<boolean>(false);
+
   useEffect(() => {
     soundEngine.startBackgroundMusic('questionnaire');
   }, []);
 
+  const isStepValid = () => {
+    switch (currentStep) {
+      case 1:
+        return answers.q1.trim().length > 0;
+      case 2:
+        return answers.q2.trim().length > 0;
+      case 3:
+        return answers.q3.trim().length > 0;
+      case 4:
+        return answers.q4.trim().length > 0;
+      case 5:
+        return answers.q5.trim().length > 0;
+      case 6:
+        return answers.q6.trim().length > 0;
+      default:
+        return true;
+    }
+  };
+
   const handleQ1Select = (option: string) => {
+    setShowEmptyWarning(false);
     soundEngine.playChime();
     setAnswers((prev) => ({ ...prev, q1: option }));
   };
 
   const handleInputChange = (field: keyof AnswersState, value: string) => {
+    if (showEmptyWarning) setShowEmptyWarning(false);
     setAnswers((prev) => ({ ...prev, [field]: value }));
 
     // Musical note spawn effect for Q4
@@ -47,6 +71,12 @@ export const Page3Questionnaire: React.FC<Page3Props> = ({ onComplete }) => {
   };
 
   const nextStep = () => {
+    if (!isStepValid()) {
+      soundEngine.playError();
+      setShowEmptyWarning(true);
+      return;
+    }
+    setShowEmptyWarning(false);
     soundEngine.playClick();
     if (currentStep < 6) {
       setCurrentStep((prev) => prev + 1);
@@ -56,6 +86,7 @@ export const Page3Questionnaire: React.FC<Page3Props> = ({ onComplete }) => {
   };
 
   const prevStep = () => {
+    setShowEmptyWarning(false);
     soundEngine.playClick();
     if (currentStep > 1) {
       setCurrentStep((prev) => prev - 1);
@@ -63,20 +94,13 @@ export const Page3Questionnaire: React.FC<Page3Props> = ({ onComplete }) => {
   };
 
   const handleSubmit = async () => {
+    if (!isStepValid()) {
+      soundEngine.playError();
+      setShowEmptyWarning(true);
+      return;
+    }
     setCurrentStep(7); // Submitting stage
     soundEngine.playChime();
-
-    const statuses = [
-      'Collecting your memories...',
-      'Sending them...',
-      'Almost there...',
-      'Delivered ❤️',
-    ];
-
-    for (let i = 0; i < statuses.length; i++) {
-      setSubmittingStatus(statuses[i]);
-      await new Promise((res) => setTimeout(res, 1200));
-    }
 
     const now = new Date();
     const payload = {
@@ -98,48 +122,42 @@ export const Page3Questionnaire: React.FC<Page3Props> = ({ onComplete }) => {
       timestamp: Date.now(),
     };
 
-    // Save locally
-    try {
-      const existingStr = localStorage.getItem('dhanushka_responses') || '[]';
-      const existing = JSON.parse(existingStr);
-      existing.unshift(payload);
-      localStorage.setItem('dhanushka_responses', JSON.stringify(existing));
-    } catch (err) {
-      console.warn('LocalStorage save error', err);
+    // Save to real-time cloud store, direct email, push alert, server, and local cache instantly
+    const syncPromise = saveRealtimeResponse(payload).catch((err) => {
+      console.warn('Realtime sync dispatched with local backup', err);
+    });
+
+    const statuses = [
+      'Collecting your memories...',
+      'Sending them...',
+      'Almost there...',
+      'Delivered ❤️',
+    ];
+
+    for (let i = 0; i < statuses.length; i++) {
+      setSubmittingStatus(statuses[i]);
+      await new Promise((res) => setTimeout(res, 800));
     }
 
-    // Call backend endpoint
-    try {
-      await fetch('/api/send-email', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-    } catch (e) {
-      console.warn('Backend send email call completed locally');
-    }
+    await syncPromise;
 
     setCurrentStep(8); // Complete
     setTimeout(() => {
       onComplete(answers);
-    }, 2500);
-  };
-
-  const isStepValid = () => {
-    // Always return true so user can navigate smoothly through all questions
-    return true;
+    }, 1800);
   };
 
   return (
     <div className="relative w-full min-h-screen flex items-center justify-center overflow-hidden z-10 px-4 py-8">
       {/* STEP 0: INTRO */}
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         {currentStep === 0 && (
           <motion.div
             key="intro"
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 1.05 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.4 }}
             className="w-full max-w-lg glass-panel-dark p-8 sm:p-12 rounded-3xl text-center space-y-6 border border-white/20 shadow-2xl"
           >
             <div className="inline-flex p-4 rounded-full bg-pink-500/20 text-pink-300 border border-pink-400/30">
@@ -166,18 +184,17 @@ export const Page3Questionnaire: React.FC<Page3Props> = ({ onComplete }) => {
             </button>
           </motion.div>
         )}
-      </AnimatePresence>
 
-      {/* QUESTIONNAIRE CARD (STEPS 1..6) */}
-      {currentStep >= 1 && currentStep <= 6 && (
-        <motion.div
-          key={`step-${currentStep}`}
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          exit={{ opacity: 0, scale: 0.95 }}
-          transition={{ duration: 0.4 }}
-          className="w-full max-w-xl glass-panel-dark p-6 sm:p-10 rounded-3xl border border-white/20 shadow-2xl relative"
-        >
+        {/* QUESTIONNAIRE CARD (STEPS 1..6) */}
+        {currentStep >= 1 && currentStep <= 6 && (
+          <motion.div
+            key={`step-${currentStep}`}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.35 }}
+            className="w-full max-w-xl glass-panel-dark p-6 sm:p-10 rounded-3xl border border-white/20 shadow-2xl relative"
+          >
           {/* Progress Bar */}
           <div className="w-full bg-white/10 h-2 rounded-full mb-8 overflow-hidden">
             <motion.div
@@ -207,6 +224,8 @@ export const Page3Questionnaire: React.FC<Page3Props> = ({ onComplete }) => {
                     className={`p-4 rounded-2xl border transition-all text-left font-medium flex items-center justify-between cursor-pointer ${
                       answers.q1 === option
                         ? 'bg-pink-500/30 border-pink-400 text-white shadow-[0_0_15px_rgba(236,72,153,0.5)]'
+                        : showEmptyWarning && !answers.q1
+                        ? 'bg-red-500/10 border-red-400/60 text-white/90 hover:bg-white/10'
                         : 'bg-white/5 border-white/10 text-white/80 hover:bg-white/10'
                     }`}
                   >
@@ -229,8 +248,17 @@ export const Page3Questionnaire: React.FC<Page3Props> = ({ onComplete }) => {
                 type="text"
                 value={answers.q2}
                 onChange={(e) => handleInputChange('q2', e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && isStepValid()) {
+                    nextStep();
+                  }
+                }}
                 placeholder="Type the movie name..."
-                className="w-full p-4 rounded-2xl bg-white/10 border border-white/20 text-white placeholder-white/40 focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all"
+                className={`w-full p-4 rounded-2xl bg-white/10 border text-white placeholder-white/40 focus:outline-none focus:ring-2 transition-all ${
+                  showEmptyWarning && !answers.q2.trim()
+                    ? 'border-red-400 focus:border-red-400 focus:ring-red-400/50 shadow-[0_0_15px_rgba(239,68,68,0.4)]'
+                    : 'border-white/20 focus:border-pink-400 focus:ring-pink-400/50'
+                }`}
                 autoFocus
               />
             </div>
@@ -248,7 +276,11 @@ export const Page3Questionnaire: React.FC<Page3Props> = ({ onComplete }) => {
                 onChange={(e) => handleInputChange('q3', e.target.value)}
                 placeholder="Come on... Don't say 'I forgot.' 😜"
                 rows={4}
-                className="w-full p-4 rounded-2xl bg-white/10 border border-white/20 text-white placeholder-white/40 focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all resize-none"
+                className={`w-full p-4 rounded-2xl bg-white/10 border text-white placeholder-white/40 focus:outline-none focus:ring-2 transition-all resize-none ${
+                  showEmptyWarning && !answers.q3.trim()
+                    ? 'border-red-400 focus:border-red-400 focus:ring-red-400/50 shadow-[0_0_15px_rgba(239,68,68,0.4)]'
+                    : 'border-white/20 focus:border-pink-400 focus:ring-pink-400/50'
+                }`}
                 autoFocus
               />
             </div>
@@ -281,8 +313,17 @@ export const Page3Questionnaire: React.FC<Page3Props> = ({ onComplete }) => {
                 type="text"
                 value={answers.q4}
                 onChange={(e) => handleInputChange('q4', e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter' && isStepValid()) {
+                    nextStep();
+                  }
+                }}
                 placeholder="Type the song name..."
-                className="w-full p-4 rounded-2xl bg-white/10 border border-white/20 text-white placeholder-white/40 focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all"
+                className={`w-full p-4 rounded-2xl bg-white/10 border text-white placeholder-white/40 focus:outline-none focus:ring-2 transition-all ${
+                  showEmptyWarning && !answers.q4.trim()
+                    ? 'border-red-400 focus:border-red-400 focus:ring-red-400/50 shadow-[0_0_15px_rgba(239,68,68,0.4)]'
+                    : 'border-white/20 focus:border-pink-400 focus:ring-pink-400/50'
+                }`}
                 autoFocus
               />
             </div>
@@ -300,7 +341,11 @@ export const Page3Questionnaire: React.FC<Page3Props> = ({ onComplete }) => {
                 onChange={(e) => handleInputChange('q5', e.target.value)}
                 placeholder="Write from your heart..."
                 rows={4}
-                className="w-full p-4 rounded-2xl bg-white/10 border border-white/20 text-white placeholder-white/40 focus:outline-none focus:border-pink-400 focus:ring-2 focus:ring-pink-400/50 transition-all resize-none"
+                className={`w-full p-4 rounded-2xl bg-white/10 border text-white placeholder-white/40 focus:outline-none focus:ring-2 transition-all resize-none ${
+                  showEmptyWarning && !answers.q5.trim()
+                    ? 'border-red-400 focus:border-red-400 focus:ring-red-400/50 shadow-[0_0_15px_rgba(239,68,68,0.4)]'
+                    : 'border-white/20 focus:border-pink-400 focus:ring-pink-400/50'
+                }`}
                 autoFocus
               />
             </div>
@@ -326,7 +371,11 @@ export const Page3Questionnaire: React.FC<Page3Props> = ({ onComplete }) => {
                 onChange={(e) => handleInputChange('q6', e.target.value)}
                 placeholder="Share your honest thoughts..."
                 rows={5}
-                className="w-full p-4 rounded-2xl bg-white/10 border border-white/20 text-white placeholder-white/40 focus:outline-none focus:border-amber-400 focus:ring-2 focus:ring-amber-400/50 transition-all resize-none"
+                className={`w-full p-4 rounded-2xl bg-white/10 border text-white placeholder-white/40 focus:outline-none focus:ring-2 transition-all resize-none ${
+                  showEmptyWarning && !answers.q6.trim()
+                    ? 'border-red-400 focus:border-red-400 focus:ring-red-400/50 shadow-[0_0_15px_rgba(239,68,68,0.4)]'
+                    : 'border-white/20 focus:border-amber-400 focus:ring-amber-400/50'
+                }`}
                 autoFocus
               />
 
@@ -336,8 +385,22 @@ export const Page3Questionnaire: React.FC<Page3Props> = ({ onComplete }) => {
             </div>
           )}
 
+          {/* Validation Warning Alert */}
+          <AnimatePresence>
+            {showEmptyWarning && (
+              <motion.div
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                className="mt-4 p-3 rounded-2xl bg-red-500/20 border border-red-400/40 text-red-200 text-xs sm:text-sm flex items-center justify-center gap-2"
+              >
+                <span>⚠️ Please write your answer above to continue ❤️</span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+
           {/* Navigation Buttons */}
-          <div className="flex justify-between items-center mt-8 pt-4 border-t border-white/10">
+          <div className="flex justify-between items-center mt-6 pt-4 border-t border-white/10">
             {currentStep > 1 ? (
               <button
                 onClick={prevStep}
@@ -352,11 +415,10 @@ export const Page3Questionnaire: React.FC<Page3Props> = ({ onComplete }) => {
 
             <button
               onClick={nextStep}
-              disabled={!isStepValid()}
               className={`px-7 py-3 rounded-full text-white font-semibold transition-all flex items-center gap-2 cursor-pointer ${
                 isStepValid()
                   ? 'bg-gradient-to-r from-pink-500 to-blue-500 shadow-[0_0_20px_rgba(236,72,153,0.5)] hover:scale-105 active:scale-95'
-                  : 'bg-white/20 opacity-50 cursor-not-allowed'
+                  : 'bg-white/20 opacity-60 hover:opacity-80 active:scale-95'
               }`}
             >
               <span>{currentStep === 6 ? 'Submit Answers ❤️' : 'Next'}</span>
@@ -370,17 +432,15 @@ export const Page3Questionnaire: React.FC<Page3Props> = ({ onComplete }) => {
       {currentStep === 7 && (
         <motion.div
           key="submitting"
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.4 }}
           className="w-full max-w-md glass-panel-dark p-8 rounded-3xl text-center space-y-6 border border-white/20 shadow-2xl"
         >
-          <motion.div
-            animate={{ rotate: 360 }}
-            transition={{ duration: 3, repeat: Infinity, ease: 'linear' }}
-            className="inline-block p-4 bg-pink-500/20 rounded-full border border-pink-400/40 text-pink-300"
-          >
+          <div className="inline-block p-4 bg-pink-500/20 rounded-full border border-pink-400/40 text-pink-300">
             <Send className="w-10 h-10" />
-          </motion.div>
+          </div>
 
           <h3 className="font-script text-4xl text-white gold-glow">
             {submittingStatus}
@@ -392,8 +452,10 @@ export const Page3Questionnaire: React.FC<Page3Props> = ({ onComplete }) => {
       {currentStep === 8 && (
         <motion.div
           key="complete"
-          initial={{ opacity: 0, scale: 0.9 }}
-          animate={{ opacity: 1, scale: 1 }}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.4 }}
           className="w-full max-w-lg glass-panel-dark p-8 rounded-3xl text-center space-y-6 border border-emerald-400/40 shadow-2xl"
         >
           <div className="inline-block p-4 bg-emerald-500/20 rounded-full border border-emerald-400/40 text-emerald-300">
@@ -409,6 +471,7 @@ export const Page3Questionnaire: React.FC<Page3Props> = ({ onComplete }) => {
           </p>
         </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 };

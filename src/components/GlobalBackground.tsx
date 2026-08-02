@@ -16,17 +16,29 @@ export const GlobalBackground: React.FC<GlobalBackgroundProps> = ({ forcedTimeMo
     if (!ctx) return;
 
     let animationFrameId: number;
-    let width = (canvas.width = window.innerWidth);
-    let height = (canvas.height = window.innerHeight);
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+    const setupCanvas = () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    };
+    setupCanvas();
 
     const handleResize = () => {
       if (!canvas) return;
-      width = canvas.width = window.innerWidth;
-      height = canvas.height = window.innerHeight;
+      setupCanvas();
     };
     window.addEventListener('resize', handleResize);
+    window.addEventListener('orientationchange', handleResize);
 
-    // Mouse coordinates for interactive glow & parallax
+    // Mouse & Touch coordinates for interactive glow & parallax
     let mouseX = width / 2;
     let mouseY = height / 2;
     let targetMouseX = mouseX;
@@ -42,15 +54,15 @@ export const GlobalBackground: React.FC<GlobalBackgroundProps> = ({ forcedTimeMo
       color: string;
     }> = [];
 
-    const handleMouseMove = (e: MouseEvent) => {
-      targetMouseX = e.clientX;
-      targetMouseY = e.clientY;
+    const addTrailParticle = (clientX: number, clientY: number, count: number = 2) => {
+      targetMouseX = clientX;
+      targetMouseY = clientY;
 
       const colors = ['#60a5fa', '#a855f7', '#ec4899', '#fef08a', '#f97316'];
-      for (let i = 0; i < 2; i++) {
+      for (let i = 0; i < count; i++) {
         cursorParticles.push({
-          x: e.clientX + (Math.random() - 0.5) * 10,
-          y: e.clientY + (Math.random() - 0.5) * 10,
+          x: clientX + (Math.random() - 0.5) * 10,
+          y: clientY + (Math.random() - 0.5) * 10,
           vx: (Math.random() - 0.5) * 1.5,
           vy: (Math.random() - 0.5) * 1.5 - 0.5,
           size: Math.random() * 3 + 1.5,
@@ -59,10 +71,23 @@ export const GlobalBackground: React.FC<GlobalBackgroundProps> = ({ forcedTimeMo
         });
       }
     };
-    window.addEventListener('mousemove', handleMouseMove);
 
-    // Stars
-    const starCount = 180;
+    const handleMouseMove = (e: MouseEvent) => {
+      addTrailParticle(e.clientX, e.clientY, 2);
+    };
+
+    const handleTouchMove = (e: TouchEvent) => {
+      if (e.touches.length > 0) {
+        addTrailParticle(e.touches[0].clientX, e.touches[0].clientY, 2);
+      }
+    };
+
+    window.addEventListener('mousemove', handleMouseMove, { passive: true });
+    window.addEventListener('touchmove', handleTouchMove, { passive: true });
+
+    // Adapt star & firefly count based on mobile vs laptop/desktop
+    const isMobile = width < 768;
+    const starCount = isMobile ? 95 : 180;
     const stars: Array<{
       x: number;
       y: number;
@@ -86,7 +111,7 @@ export const GlobalBackground: React.FC<GlobalBackgroundProps> = ({ forcedTimeMo
     }
 
     // Fireflies / Floating Light Orbs
-    const fireflyCount = 25;
+    const fireflyCount = isMobile ? 14 : 26;
     const fireflies: Array<{
       x: number;
       y: number;
@@ -447,7 +472,9 @@ export const GlobalBackground: React.FC<GlobalBackgroundProps> = ({ forcedTimeMo
       cancelAnimationFrame(animationFrameId);
       clearInterval(interval);
       window.removeEventListener('resize', handleResize);
+      window.removeEventListener('orientationchange', handleResize);
       window.removeEventListener('mousemove', handleMouseMove);
+      window.removeEventListener('touchmove', handleTouchMove);
     };
   }, [forcedTimeMode]);
 

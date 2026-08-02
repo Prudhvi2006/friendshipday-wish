@@ -80,36 +80,44 @@ export const Page1SecretDoor: React.FC<Page1Props> = ({ onComplete }) => {
     setPasscode((prev) => prev.slice(0, -1));
   };
 
+  // Physical keyboard support for laptop / desktop
+  useEffect(() => {
+    if (stage !== 'lockscreen') return;
+
+    const handlePhysicalKeyDown = (e: KeyboardEvent) => {
+      if (['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'].includes(e.key)) {
+        handleKeyClick(e.key);
+      } else if (e.key === 'Backspace') {
+        handleBackspace();
+      } else if (e.key === 'Escape' || e.key === 'Delete') {
+        setPasscode('');
+      }
+    };
+
+    window.addEventListener('keydown', handlePhysicalKeyDown);
+    return () => window.removeEventListener('keydown', handlePhysicalKeyDown);
+  }, [stage, passcode]);
+
   return (
-    <div className="relative w-full min-h-screen flex items-center justify-center overflow-hidden z-10 px-4">
+    <div className="relative w-full min-h-screen flex items-center justify-center overflow-hidden z-10 px-3 sm:px-4 py-8">
       {/* 1.1 OPENING HANDWRITING */}
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         {stage === 'handwriting' && (
           <motion.div
             key="handwriting-text"
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 1.05 }}
-            transition={{ duration: 0.8 }}
-            className="text-center max-w-2xl px-6 py-10 rounded-3xl bg-black/40 backdrop-blur-xl border border-white/10 shadow-2xl flex flex-col items-center gap-6"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.4 }}
+            className="text-center max-w-2xl px-6 py-10 rounded-3xl bg-black/50 backdrop-blur-2xl border border-white/10 shadow-2xl flex flex-col items-center gap-6"
           >
-            <motion.h2
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 1 }}
-              className="font-script text-4xl sm:text-6xl text-white/90 gold-glow leading-relaxed"
-            >
+            <h2 className="font-script text-4xl sm:text-6xl text-white/90 gold-glow leading-relaxed">
               Every beautiful story begins with a secret...
-            </motion.h2>
+            </h2>
 
-            <motion.h3
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 1, delay: 0.3 }}
-              className="font-script text-3xl sm:text-5xl text-blue-200 blue-glow leading-relaxed"
-            >
+            <h3 className="font-script text-3xl sm:text-5xl text-blue-200 blue-glow leading-relaxed">
               This one was made only for one special person.
-            </motion.h3>
+            </h3>
 
             <button
               onClick={() => {
@@ -126,20 +134,20 @@ export const Page1SecretDoor: React.FC<Page1Props> = ({ onComplete }) => {
       </AnimatePresence>
 
       {/* 1.2 ARTISTIC LOCK SCREEN WITH GLOWING KEYS */}
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         {stage === 'lockscreen' && (
           <motion.div
             key="artistic-lockscreen"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0, filter: 'blur(16px)' }}
-            transition={{ duration: 0.5 }}
-            className="keypad-container relative flex flex-col items-center justify-center z-10 w-full max-w-md px-6 py-8 sm:py-10 rounded-3xl bg-black/50 backdrop-blur-2xl border border-pink-400/30 shadow-[0_0_80px_rgba(236,72,153,0.35),inset_0_0_30px_rgba(255,255,255,0.1)] select-none"
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.4 }}
+            className="keypad-container relative flex flex-col items-center justify-center z-10 w-full max-w-sm sm:max-w-md px-4 sm:px-8 py-6 sm:py-9 rounded-3xl bg-black/50 backdrop-blur-2xl border border-pink-400/30 shadow-[0_0_80px_rgba(236,72,153,0.35),inset_0_0_30px_rgba(255,255,255,0.1)] select-none"
           >
-            {/* Prominent Happy Friendship Day Header (Centered, no entrance animation) */}
-            <div className="mb-6 text-center flex flex-col items-center justify-center w-full">
+            {/* Prominent Happy Friendship Day Header */}
+            <div className="mb-4 sm:mb-6 text-center flex flex-col items-center justify-center w-full">
               <div 
-                className="inline-flex items-center gap-2.5 px-5 py-2 bg-gradient-to-r from-pink-500/30 via-purple-500/30 to-amber-500/30 rounded-full border border-pink-300/40 mb-3.5 shadow-[0_0_30px_rgba(236,72,153,0.5)]"
+                className="inline-flex items-center gap-2.5 px-4 sm:px-5 py-1.5 sm:py-2 bg-gradient-to-r from-pink-500/30 via-purple-500/30 to-amber-500/30 rounded-full border border-pink-300/40 mb-3 shadow-[0_0_30px_rgba(236,72,153,0.5)]"
               >
                 <Sparkles className="w-4 h-4 text-amber-300 animate-spin" />
                 <span className="text-xs sm:text-sm font-bold text-white uppercase tracking-widest font-serif-title drop-shadow-[0_2px_8px_rgba(0,0,0,0.8)]">
@@ -151,23 +159,19 @@ export const Page1SecretDoor: React.FC<Page1Props> = ({ onComplete }) => {
               <h2 className="text-3xl sm:text-4xl font-light tracking-wide text-white mb-1.5 font-script gold-glow">
                 The Secret Door
               </h2>
-              <p className="text-sm italic text-pink-100 font-serif mb-5">
+              <p className="text-xs sm:text-sm italic text-pink-100 font-serif mb-4 sm:mb-5">
                 "Every beautiful story begins with a secret..."
               </p>
 
               {/* Glowing Passcode Dots */}
-              <motion.div 
-                animate={passcodeError ? { x: [-10, 10, -10, 10, 0] } : {}}
-                transition={{ duration: 0.4 }}
-                className="flex items-center justify-center gap-4 mb-3"
-              >
+              <div className="flex items-center justify-center gap-3 sm:gap-4 mb-2.5">
                 {[0, 1, 2, 3].map((idx) => {
                   const filled = passcode.length > idx;
                   const isCorrect = passcode === '4545';
                   return (
                     <div
                       key={idx}
-                      className={`w-4 h-4 rounded-full border transition-all duration-300 flex items-center justify-center ${
+                      className={`w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border transition-all duration-300 flex items-center justify-center ${
                         filled
                           ? isCorrect
                             ? 'bg-pink-500 border-pink-200 shadow-[0_0_25px_#ec4899]'
@@ -181,9 +185,9 @@ export const Page1SecretDoor: React.FC<Page1Props> = ({ onComplete }) => {
                     </div>
                   );
                 })}
-              </motion.div>
+              </div>
 
-              <p className="text-xs tracking-[0.2em] text-white/80 uppercase font-sans-body drop-shadow">
+              <p className="text-[11px] sm:text-xs tracking-[0.2em] text-white/80 uppercase font-sans-body drop-shadow">
                 {passcodeError ? (
                   <span className="text-red-300 font-bold normal-case tracking-normal animate-pulse">Wrong Passcode. Try Again ❤️</span>
                 ) : (
@@ -192,73 +196,59 @@ export const Page1SecretDoor: React.FC<Page1Props> = ({ onComplete }) => {
               </p>
             </div>
 
-            {/* Custom Artistic Glass Keypad Grid with Soft Glow Borders */}
-            <div className="grid grid-cols-3 gap-5 sm:gap-6 my-2">
+            {/* Custom Artistic Glass Keypad Grid with Responsive Button Sizing */}
+            <div className="grid grid-cols-3 gap-3.5 sm:gap-5 my-1 sm:my-2">
               {['1', '2', '3', '4', '5', '6', '7', '8', '9'].map((num) => (
-                <motion.button
+                <button
                   key={num}
-                  whileHover={{ scale: 1.08, boxShadow: '0 0 35px rgba(236,72,153,0.8), inset 0 0 15px rgba(255,255,255,0.4)' }}
-                  whileTap={{ scale: 0.92, boxShadow: '0 0 50px rgba(251,191,36,0.9), inset 0 0 20px rgba(255,255,255,0.6)' }}
                   onClick={() => handleKeyClick(num)}
-                  className="relative w-18 h-18 sm:w-20 sm:h-20 rounded-full flex items-center justify-center text-2xl font-serif-title font-bold text-white border border-pink-300/30 bg-white/10 backdrop-blur-2xl cursor-pointer transition-all duration-300 focus:outline-none shadow-[0_0_20px_rgba(236,72,153,0.25)] group overflow-hidden hover:border-pink-300 hover:bg-white/20 active:border-amber-300"
+                  className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center text-xl sm:text-2xl font-serif-title font-bold text-white border border-pink-300/30 bg-white/10 backdrop-blur-2xl cursor-pointer transition-all duration-300 focus:outline-none shadow-[0_0_20px_rgba(236,72,153,0.25)] group overflow-hidden hover:border-pink-300 hover:bg-white/20 active:border-amber-300 active:scale-95"
                 >
-                  {/* Shimmer Light Flare */}
                   <span className="absolute inset-0 bg-gradient-to-tr from-pink-500/0 via-amber-300/25 to-purple-500/0 group-hover:from-pink-500/40 group-hover:to-amber-300/40 transition-all duration-300 rounded-full" />
                   <span className="relative z-10 drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">{num}</span>
-                </motion.button>
+                </button>
               ))}
 
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
+              <button
                 onClick={() => setPasscode('')}
-                className="w-18 h-18 sm:w-20 sm:h-20 rounded-full flex items-center justify-center text-xs font-mono uppercase tracking-widest text-pink-100/90 hover:text-white hover:bg-white/20 transition-all focus:outline-none cursor-pointer"
+                className="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center text-[10px] sm:text-xs font-mono uppercase tracking-widest text-pink-100/90 hover:text-white hover:bg-white/20 transition-all focus:outline-none cursor-pointer active:scale-95"
               >
                 Clear
-              </motion.button>
+              </button>
 
-              <motion.button
-                whileHover={{ scale: 1.08, boxShadow: '0 0 35px rgba(236,72,153,0.8), inset 0 0 15px rgba(255,255,255,0.4)' }}
-                whileTap={{ scale: 0.92, boxShadow: '0 0 50px rgba(251,191,36,0.9), inset 0 0 20px rgba(255,255,255,0.6)' }}
+              <button
                 onClick={() => handleKeyClick('0')}
-                className="relative w-18 h-18 sm:w-20 sm:h-20 rounded-full flex items-center justify-center text-2xl font-serif-title font-bold text-white border border-pink-300/30 bg-white/10 backdrop-blur-2xl cursor-pointer transition-all duration-300 focus:outline-none shadow-[0_0_20px_rgba(236,72,153,0.25)] group overflow-hidden hover:border-pink-300 hover:bg-white/20 active:border-amber-300"
+                className="relative w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center text-xl sm:text-2xl font-serif-title font-bold text-white border border-pink-300/30 bg-white/10 backdrop-blur-2xl cursor-pointer transition-all duration-300 focus:outline-none shadow-[0_0_20px_rgba(236,72,153,0.25)] group overflow-hidden hover:border-pink-300 hover:bg-white/20 active:border-amber-300 active:scale-95"
               >
                 <span className="absolute inset-0 bg-gradient-to-tr from-pink-500/0 via-amber-300/25 to-purple-500/0 group-hover:from-pink-500/40 group-hover:to-amber-300/40 transition-all duration-300 rounded-full" />
                 <span className="relative z-10 drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">0</span>
-              </motion.button>
+              </button>
 
-              <motion.button
-                whileHover={{ scale: 1.05 }}
-                whileTap={{ scale: 0.95 }}
+              <button
                 onClick={handleBackspace}
-                className="w-18 h-18 sm:w-20 sm:h-20 rounded-full flex items-center justify-center text-xs font-mono uppercase tracking-widest text-pink-100/90 hover:text-white hover:bg-white/20 transition-all focus:outline-none cursor-pointer"
+                className="w-16 h-16 sm:w-20 sm:h-20 rounded-full flex items-center justify-center text-[10px] sm:text-xs font-mono uppercase tracking-widest text-pink-100/90 hover:text-white hover:bg-white/20 transition-all focus:outline-none cursor-pointer active:scale-95"
               >
                 Delete
-              </motion.button>
+              </button>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
       {/* 1.3 FRIENDSHIP POPUP MODAL */}
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         {stage === 'popup' && (
           <motion.div
             key="white-dream-popup"
-            initial={{ opacity: 0, scale: 0.85 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            transition={{ duration: 0.6 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.4 }}
             className="w-full max-w-md p-8 sm:p-10 rounded-3xl bg-black/50 backdrop-blur-2xl border border-pink-300/30 text-center shadow-[0_0_60px_rgba(236,72,153,0.3)] flex flex-col items-center justify-center z-30 relative overflow-hidden"
           >
-            <motion.div
-              initial={{ scale: 0 }}
-              animate={{ scale: [0, 1.2, 1] }}
-              transition={{ duration: 0.8 }}
-              className="inline-flex p-3 rounded-full bg-pink-500/20 text-pink-300 mb-4 border border-pink-300/40"
-            >
+            <div className="inline-flex p-3 rounded-full bg-pink-500/20 text-pink-300 mb-4 border border-pink-300/40">
               <Heart className="w-8 h-8 fill-pink-400 text-pink-300 animate-bounce" />
-            </motion.div>
+            </div>
 
             <h2 className="font-script text-4xl sm:text-5xl text-white gold-glow mb-2">
               Happy Friendship Day
@@ -287,14 +277,14 @@ export const Page1SecretDoor: React.FC<Page1Props> = ({ onComplete }) => {
       </AnimatePresence>
 
       {/* 1.4 FRIENDSHIP BAND CEREMONY */}
-      <AnimatePresence>
+      <AnimatePresence mode="wait">
         {stage === 'band' && (
           <motion.div
             key="band-ceremony"
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 1.05 }}
-            transition={{ duration: 0.6 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.4 }}
             className="flex flex-col items-center justify-center text-center max-w-xl py-8 px-6 sm:px-10 rounded-3xl bg-black/50 backdrop-blur-2xl border border-pink-500/20 shadow-[0_0_80px_rgba(236,72,153,0.3)] z-30"
           >
             {/* Header Badge */}

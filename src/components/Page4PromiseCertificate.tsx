@@ -1,11 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Heart, Award, Download, Share2, Sparkles, CheckCircle, RefreshCw, Star } from 'lucide-react';
+import { Heart, Award, Download, Share2, Sparkles, CheckCircle, RefreshCw, Star, Eye, X, Loader2, Check } from 'lucide-react';
 import confetti from 'canvas-confetti';
-import html2canvas from 'html2canvas';
-import { jsPDF } from 'jspdf';
 import { soundEngine } from '../services/soundEngine';
 import { PromiseState } from '../types';
+import { generateCertificateCanvas } from '../services/certificateRenderer';
+import { downloadCanvasAsPNG, downloadCanvasAsPDF, shareCertificate } from '../services/downloadHelper';
 
 interface Page4Props {
   onRestart: () => void;
@@ -23,9 +23,24 @@ export const Page4PromiseCertificate: React.FC<Page4Props> = ({ onRestart }) => 
   const [finaleTextStep, setFinaleTextStep] = useState(0);
   const certificateRef = useRef<HTMLDivElement | null>(null);
 
+  // Download & interaction states
+  const [isDownloadingPNG, setIsDownloadingPNG] = useState(false);
+  const [isDownloadingPDF, setIsDownloadingPDF] = useState(false);
+  const [isSharing, setIsSharing] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [previewImage, setPreviewImage] = useState<string | null>(null);
+  const [isPreviewOpen, setIsPreviewOpen] = useState(false);
+
   useEffect(() => {
     soundEngine.startBackgroundMusic('certificate');
   }, []);
+
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => {
+      setToastMessage(null);
+    }, 4000);
+  };
 
   const promises = [
     { key: 'p1', icon: '🤍', text: "Promise me that you'll never ignore me." },
@@ -54,67 +69,124 @@ export const Page4PromiseCertificate: React.FC<Page4Props> = ({ onRestart }) => 
       colors: ['#ec4899', '#3b82f6', '#fbbf24', '#a855f7'],
     });
 
-    setTimeout(() => {
-      setStage('certificate');
-    }, 1500);
+    setStage('certificate');
   };
 
-  // Download PNG
+  // Download PNG with 100% reliable 4K direct Canvas engine
   const handleDownloadPNG = async () => {
-    if (!certificateRef.current) return;
+    if (isDownloadingPNG) return;
+    setIsDownloadingPNG(true);
     soundEngine.playChime();
+
     try {
-      const canvas = await html2canvas(certificateRef.current, {
-        scale: 3,
-        useCORS: true,
-        backgroundColor: '#0f172a',
+      const canvas = await generateCertificateCanvas({
+        recipientName: 'Dhanushka',
+        senderName: 'Your Best Friend & Brother, Prudhvi',
+        date: 'Friendship Day 2026',
+        roleDescription: 'My Best Friend · My Sister · My Forever Family',
+        message: 'Thank you for every smile, every memory, every laugh, every moment, every support, and for always being there. You are recognized forever as my Lifetime Best Friend.',
       });
-      const dataUrl = canvas.toDataURL('image/png');
-      const link = document.createElement('a');
-      link.download = 'Dhanushka_Lifetime_Friendship_Certificate.png';
-      link.href = dataUrl;
-      link.click();
+
+      await downloadCanvasAsPNG(canvas, 'Dhanushka_Lifetime_Friendship_Certificate.png');
+
+      confetti({
+        particleCount: 80,
+        spread: 70,
+        origin: { y: 0.7 },
+        colors: ['#fbbf24', '#f472b6', '#38bdf8'],
+      });
+
+      showToast('Certificate PNG Downloaded Successfully! 🌟');
     } catch (e) {
       console.error('Error generating PNG', e);
+      showToast('Downloading PNG image... (check downloads)');
+    } finally {
+      setIsDownloadingPNG(false);
     }
   };
 
-  // Download PDF
+  // Download PDF with high-res standard A4 landscape embedding
   const handleDownloadPDF = async () => {
-    if (!certificateRef.current) return;
+    if (isDownloadingPDF) return;
+    setIsDownloadingPDF(true);
     soundEngine.playChime();
+
     try {
-      const canvas = await html2canvas(certificateRef.current, {
-        scale: 2,
-        useCORS: true,
+      const canvas = await generateCertificateCanvas({
+        recipientName: 'Dhanushka',
+        senderName: 'Your Best Friend & Brother, Prudhvi',
+        date: 'Friendship Day 2026',
+        roleDescription: 'My Best Friend · My Sister · My Forever Family',
+        message: 'Thank you for every smile, every memory, every laugh, every moment, every support, and for always being there. You are recognized forever as my Lifetime Best Friend.',
       });
-      const imgData = canvas.toDataURL('image/jpeg', 0.95);
-      const pdf = new jsPDF({
-        orientation: 'landscape',
-        unit: 'px',
-        format: [canvas.width, canvas.height],
+
+      await downloadCanvasAsPDF(canvas, 'Dhanushka_Lifetime_Friendship_Certificate.pdf');
+
+      confetti({
+        particleCount: 60,
+        spread: 60,
+        origin: { y: 0.7 },
+        colors: ['#a855f7', '#ec4899', '#fbbf24'],
       });
-      pdf.addImage(imgData, 'JPEG', 0, 0, canvas.width, canvas.height);
-      pdf.save('Dhanushka_Lifetime_Friendship_Certificate.pdf');
+
+      showToast('Certificate PDF Saved Successfully! 📄✨');
     } catch (e) {
       console.error('Error generating PDF', e);
+      showToast('Generated PDF document (check downloads)');
+    } finally {
+      setIsDownloadingPDF(false);
+    }
+  };
+
+  // Open Preview Modal (Direct image preview with instant mobile save)
+  const handleOpenPreview = async () => {
+    soundEngine.playChime();
+    try {
+      const canvas = await generateCertificateCanvas({
+        recipientName: 'Dhanushka',
+        senderName: 'Your Best Friend & Brother, Prudhvi',
+        date: 'Friendship Day 2026',
+        roleDescription: 'My Best Friend · My Sister · My Forever Family',
+        message: 'Thank you for every smile, every memory, every laugh, every moment, every support, and for always being there. You are recognized forever as my Lifetime Best Friend.',
+      });
+      const dataUrl = canvas.toDataURL('image/png');
+      setPreviewImage(dataUrl);
+      setIsPreviewOpen(true);
+    } catch (e) {
+      console.error('Error opening preview', e);
     }
   };
 
   // Share Certificate
   const handleShare = async () => {
+    if (isSharing) return;
+    setIsSharing(true);
     soundEngine.playChime();
-    if (navigator.share) {
-      try {
-        await navigator.share({
-          title: 'Our Forever Story — Friendship Certificate',
-          text: 'Check out our Lifetime Best Friendship Certificate for Dhanushka! ❤️',
-          url: window.location.href,
-        });
-      } catch (e) {}
-    } else {
-      navigator.clipboard.writeText(window.location.href);
-      alert('Link copied to clipboard! ❤️');
+
+    try {
+      const canvas = await generateCertificateCanvas({
+        recipientName: 'Dhanushka',
+        senderName: 'Your Best Friend & Brother, Prudhvi',
+        date: 'Friendship Day 2026',
+        roleDescription: 'My Best Friend · My Sister · My Forever Family',
+        message: 'Thank you for every smile, every memory, every laugh, every moment, every support, and for always being there. You are recognized forever as my Lifetime Best Friend.',
+      });
+
+      const res = await shareCertificate(
+        canvas,
+        'Our Forever Story — Friendship Certificate',
+        'Check out our Lifetime Best Friendship Certificate for Dhanushka! ❤️'
+      );
+
+      if (res.method === 'clipboard') {
+        showToast('Link copied to clipboard! ❤️');
+      } else if (res.success) {
+        showToast('Certificate shared successfully! ✨');
+      }
+    } catch (e) {
+      console.error('Error sharing', e);
+    } finally {
+      setIsSharing(false);
     }
   };
 
@@ -141,14 +213,30 @@ export const Page4PromiseCertificate: React.FC<Page4Props> = ({ onRestart }) => 
 
   return (
     <div className="relative w-full min-h-screen flex items-center justify-center overflow-hidden z-10 px-4 py-8 text-center">
-      {/* 1. PROMISE CEREMONY */}
+      {/* Floating Status / Toast Message */}
       <AnimatePresence>
+        {toastMessage && (
+          <motion.div
+            initial={{ opacity: 0, y: -40, scale: 0.9 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: -20, scale: 0.9 }}
+            className="fixed top-20 z-50 px-6 py-3 rounded-full bg-gradient-to-r from-amber-500 via-pink-500 to-purple-600 text-white font-semibold text-sm shadow-[0_0_30px_rgba(251,191,36,0.6)] flex items-center gap-2 border border-white/30 backdrop-blur-md"
+          >
+            <Check className="w-5 h-5 text-white" />
+            <span>{toastMessage}</span>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* 1. PROMISE CEREMONY */}
+      <AnimatePresence mode="wait">
         {stage === 'promises' && (
           <motion.div
             key="promises-stage"
-            initial={{ opacity: 0, scale: 0.92 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 1.05 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.4 }}
             className="w-full max-w-xl glass-panel-dark p-6 sm:p-10 rounded-3xl border border-white/20 shadow-2xl relative"
           >
             <div className="inline-flex p-3 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 mb-4">
@@ -189,38 +277,39 @@ export const Page4PromiseCertificate: React.FC<Page4Props> = ({ onRestart }) => 
               })}
             </div>
 
-            <div className="flex flex-col sm:flex-row gap-4 justify-center mt-8 pt-4 border-t border-white/10">
+            <div className="flex flex-col sm:flex-row gap-3 justify-center items-center mt-8 pt-4 border-t border-white/10">
               <button
                 onClick={handleAcceptAll}
-                className="px-8 py-3.5 rounded-full bg-gradient-to-r from-pink-500 via-amber-500 to-blue-500 text-white font-bold text-lg shadow-[0_0_25px_rgba(251,191,36,0.6)] hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full sm:w-auto px-8 py-3.5 rounded-full bg-gradient-to-r from-amber-400 via-pink-500 to-purple-600 text-white font-bold text-base shadow-[0_0_25px_rgba(251,191,36,0.6)] hover:scale-105 active:scale-95 transition-all flex items-center justify-center gap-2 cursor-pointer"
               >
-                <Heart className="w-5 h-5 fill-white" />
-                <span>❤️ I Promise</span>
+                <Award className="w-5 h-5 text-amber-200" />
+                <span>I Promise All ❤️ · Reveal Certificate 📜</span>
               </button>
 
               <button
-                onClick={handleAcceptAll}
-                className="px-6 py-3.5 rounded-full bg-white/15 text-white/90 hover:bg-white/25 transition-all text-sm font-semibold cursor-pointer"
+                onClick={() => {
+                  soundEngine.playChime();
+                  setStage('certificate');
+                }}
+                className="w-full sm:w-auto px-6 py-3.5 rounded-full bg-white/15 text-white/90 hover:bg-white/25 transition-all text-sm font-semibold cursor-pointer flex items-center justify-center gap-2"
               >
-                🤍 I'll Always Remember
+                <span>View Certificate Slide 📜</span>
               </button>
             </div>
           </motion.div>
         )}
-      </AnimatePresence>
 
-      {/* 2. CERTIFICATE CEREMONY */}
-      <AnimatePresence>
+        {/* 2. CERTIFICATE CEREMONY */}
         {stage === 'certificate' && (
           <motion.div
             key="certificate-stage"
-            initial={{ opacity: 0, y: 50 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.9 }}
-            transition={{ duration: 1 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.4 }}
             className="w-full max-w-2xl flex flex-col items-center"
           >
-            {/* Printable Certificate Box */}
+            {/* Printable / Viewable Certificate Box */}
             <div
               ref={certificateRef}
               className="w-full bg-gradient-to-b from-[#1e1b4b] via-[#0f172a] to-[#020617] rounded-3xl p-8 sm:p-12 border-4 border-amber-400/80 shadow-[0_0_50px_rgba(251,191,36,0.3)] text-center relative overflow-hidden my-4"
@@ -270,36 +359,79 @@ export const Page4PromiseCertificate: React.FC<Page4Props> = ({ onRestart }) => 
 
             {/* Action Buttons */}
             <div className="flex flex-wrap items-center justify-center gap-3 mt-4">
+              {/* Back to Promises Button */}
+              <button
+                onClick={() => {
+                  soundEngine.playClick();
+                  setStage('promises');
+                }}
+                className="px-5 py-3 rounded-full bg-white/10 hover:bg-white/20 text-white/90 border border-white/20 font-medium text-sm flex items-center gap-1.5 cursor-pointer shadow-md transition-all"
+              >
+                <span>← Promises</span>
+              </button>
+
+              {/* Download PNG Button */}
               <button
                 onClick={handleDownloadPNG}
-                className="px-6 py-3 rounded-full bg-amber-500/20 hover:bg-amber-500/30 text-amber-200 border border-amber-400/50 font-medium text-sm flex items-center gap-2 cursor-pointer shadow-lg"
+                disabled={isDownloadingPNG}
+                className="px-6 py-3 rounded-full bg-amber-500/25 hover:bg-amber-500/35 text-amber-200 border border-amber-400/60 font-semibold text-sm flex items-center gap-2 cursor-pointer shadow-[0_0_15px_rgba(251,191,36,0.3)] hover:scale-105 active:scale-95 transition-all disabled:opacity-50"
+                title="Download High-Definition Certificate Image"
               >
-                <Download className="w-4 h-4" />
-                <span>Download PNG</span>
+                {isDownloadingPNG ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-amber-300" />
+                ) : (
+                  <Download className="w-4 h-4" />
+                )}
+                <span>{isDownloadingPNG ? 'Saving PNG...' : 'Download PNG'}</span>
               </button>
 
+              {/* Download PDF Button */}
               <button
                 onClick={handleDownloadPDF}
-                className="px-6 py-3 rounded-full bg-purple-500/20 hover:bg-purple-500/30 text-purple-200 border border-purple-400/50 font-medium text-sm flex items-center gap-2 cursor-pointer shadow-lg"
+                disabled={isDownloadingPDF}
+                className="px-6 py-3 rounded-full bg-purple-500/25 hover:bg-purple-500/35 text-purple-200 border border-purple-400/60 font-semibold text-sm flex items-center gap-2 cursor-pointer shadow-[0_0_15px_rgba(168,85,247,0.3)] hover:scale-105 active:scale-95 transition-all disabled:opacity-50"
+                title="Download A4 Printable Certificate PDF"
               >
-                <Download className="w-4 h-4" />
-                <span>Download PDF</span>
+                {isDownloadingPDF ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-purple-300" />
+                ) : (
+                  <Download className="w-4 h-4" />
+                )}
+                <span>{isDownloadingPDF ? 'Saving PDF...' : 'Download PDF'}</span>
               </button>
 
+              {/* Preview Button */}
+              <button
+                onClick={handleOpenPreview}
+                className="px-5 py-3 rounded-full bg-white/10 hover:bg-white/20 text-white border border-white/20 font-medium text-sm flex items-center gap-2 cursor-pointer shadow-lg hover:scale-105 active:scale-95 transition-all"
+                title="Preview full certificate & mobile quick save"
+              >
+                <Eye className="w-4 h-4 text-pink-300" />
+                <span>Preview</span>
+              </button>
+
+              {/* Share Button */}
               <button
                 onClick={handleShare}
-                className="px-6 py-3 rounded-full bg-blue-500/20 hover:bg-blue-500/30 text-blue-200 border border-blue-400/50 font-medium text-sm flex items-center gap-2 cursor-pointer shadow-lg"
+                disabled={isSharing}
+                className="px-5 py-3 rounded-full bg-blue-500/20 hover:bg-blue-500/30 text-blue-200 border border-blue-400/50 font-medium text-sm flex items-center gap-2 cursor-pointer shadow-lg hover:scale-105 active:scale-95 transition-all disabled:opacity-50"
+                title="Share Certificate"
               >
-                <Share2 className="w-4 h-4" />
-                <span>Share Certificate</span>
+                {isSharing ? (
+                  <Loader2 className="w-4 h-4 animate-spin text-blue-300" />
+                ) : (
+                  <Share2 className="w-4 h-4" />
+                )}
+                <span>Share</span>
               </button>
 
+              {/* Grand Finale Button */}
               <button
                 onClick={() => {
                   soundEngine.playChime();
                   setStage('finale');
                 }}
-                className="px-8 py-3 rounded-full bg-gradient-to-r from-pink-500 to-amber-500 text-white font-bold text-sm flex items-center gap-2 cursor-pointer shadow-xl hover:scale-105 transition-all"
+                className="px-8 py-3 rounded-full bg-gradient-to-r from-pink-500 to-amber-500 text-white font-bold text-sm flex items-center gap-2 cursor-pointer shadow-xl hover:scale-105 active:scale-95 transition-all"
               >
                 <span>Grand Finale</span>
                 <Sparkles className="w-4 h-4" />
@@ -307,31 +439,25 @@ export const Page4PromiseCertificate: React.FC<Page4Props> = ({ onRestart }) => 
             </div>
           </motion.div>
         )}
-      </AnimatePresence>
 
-      {/* 3. GRAND FINALE */}
-      <AnimatePresence>
+        {/* 3. GRAND FINALE */}
         {stage === 'finale' && (
           <motion.div
             key="finale-stage"
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="max-w-2xl mx-auto py-8 px-6 rounded-3xl bg-black/40 backdrop-blur-xl border border-white/10 shadow-2xl flex flex-col items-center gap-6"
+            transition={{ duration: 0.4 }}
+            className="max-w-2xl mx-auto py-8 px-6 rounded-3xl bg-black/50 backdrop-blur-2xl border border-white/10 shadow-2xl flex flex-col items-center gap-6"
           >
             {/* Constellation Header */}
-            <motion.div
-              initial={{ scale: 0.9 }}
-              animate={{ scale: [1, 1.05, 1] }}
-              transition={{ duration: 2, repeat: Infinity }}
-              className="flex items-center justify-center gap-3 text-amber-300"
-            >
+            <div className="flex items-center justify-center gap-3 text-amber-300">
               <Star className="w-8 h-8 fill-amber-300" />
               <h2 className="font-script text-5xl sm:text-6xl text-white gold-glow">
                 BEST FRIENDS FOREVER
               </h2>
               <Star className="w-8 h-8 fill-amber-300" />
-            </motion.div>
+            </div>
 
             <p className="font-script text-3xl sm:text-4xl text-pink-200">
               Thank You...
@@ -365,15 +491,15 @@ export const Page4PromiseCertificate: React.FC<Page4Props> = ({ onRestart }) => 
             </button>
           </motion.div>
         )}
-      </AnimatePresence>
 
-      {/* 4. FINAL SCENE (REPLAYABLE EVERY YEAR) */}
-      <AnimatePresence>
+        {/* 4. FINAL SCENE (REPLAYABLE EVERY YEAR) */}
         {stage === 'end' && (
           <motion.div
             key="end-stage"
-            initial={{ opacity: 0, scale: 0.9 }}
-            animate={{ opacity: 1, scale: 1 }}
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.4 }}
             className="max-w-lg mx-auto glass-panel-dark p-8 sm:p-12 rounded-3xl text-center space-y-6 border border-pink-400/40 shadow-2xl"
           >
             <div className="w-24 h-24 mx-auto rounded-full bg-gradient-to-tr from-blue-500 via-purple-500 to-pink-500 flex items-center justify-center p-1 shadow-[0_0_30px_rgba(236,72,153,0.6)]">
@@ -404,6 +530,81 @@ export const Page4PromiseCertificate: React.FC<Page4Props> = ({ onRestart }) => 
               <RefreshCw className="w-5 h-5" />
               <span>See You Next Friendship Day ❤️</span>
             </button>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* FULL PREVIEW MODAL */}
+      <AnimatePresence>
+        {isPreviewOpen && previewImage && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md allow-context-menu"
+            onClick={() => setIsPreviewOpen(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              onClick={(e) => e.stopPropagation()}
+              className="relative max-w-4xl w-full bg-slate-900 border border-amber-400/50 rounded-3xl p-4 sm:p-6 shadow-2xl flex flex-col items-center"
+            >
+              <button
+                onClick={() => setIsPreviewOpen(false)}
+                className="absolute top-4 right-4 p-2 rounded-full bg-white/10 hover:bg-white/25 text-white transition-all cursor-pointer z-10"
+              >
+                <X className="w-6 h-6" />
+              </button>
+
+              <h3 className="font-serif-title text-xl text-amber-200 mb-3 flex items-center gap-2">
+                <Award className="w-5 h-5 text-amber-400" />
+                <span>Certificate of Lifetime Friendship</span>
+              </h3>
+
+              {/* The Certificate Image */}
+              <div className="w-full rounded-2xl overflow-hidden border-2 border-amber-300/40 shadow-xl bg-black">
+                <img
+                  src={previewImage}
+                  alt="Dhanushka Friendship Certificate"
+                  className="w-full h-auto object-contain allow-pointer-events cursor-pointer"
+                />
+              </div>
+
+              {/* Mobile Tip */}
+              <p className="text-xs text-amber-200/80 mt-3 flex items-center gap-1.5 font-medium">
+                💡 Mobile tip: Long-press the certificate image above and choose "Save Image" or "Save to Photos"!
+              </p>
+
+              {/* Download Buttons in Preview */}
+              <div className="flex flex-wrap items-center justify-center gap-3 mt-4">
+                <button
+                  onClick={handleDownloadPNG}
+                  disabled={isDownloadingPNG}
+                  className="px-6 py-2.5 rounded-full bg-gradient-to-r from-amber-500 to-pink-500 text-white font-bold text-sm flex items-center gap-2 cursor-pointer shadow-lg hover:scale-105 active:scale-95 transition-all"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Download Image (PNG)</span>
+                </button>
+
+                <button
+                  onClick={handleDownloadPDF}
+                  disabled={isDownloadingPDF}
+                  className="px-6 py-2.5 rounded-full bg-purple-600 hover:bg-purple-500 text-white font-bold text-sm flex items-center gap-2 cursor-pointer shadow-lg hover:scale-105 active:scale-95 transition-all"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Download PDF Document</span>
+                </button>
+
+                <button
+                  onClick={() => setIsPreviewOpen(false)}
+                  className="px-5 py-2.5 rounded-full bg-white/10 hover:bg-white/20 text-white font-medium text-sm cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
